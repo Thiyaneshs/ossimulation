@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CPU Scheduling Simulator</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          Oxygen, Ubuntu, Cantarell, sans-serif;
+        background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+        min-height: 100vh;
+        padding: 20px;
+      }
+
+      .container {
+        max-width: 1400px;
+        margin: 0 auto;
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        overflow: hidden;
+      }
+
+      .header {
+        background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+        color: white;
+        padding: 40px 30px;
+        text-align: center;
+      }
+
+      .header h1 {
+        font-size: 2.5em;
+        margin-bottom: 10px;
+      }
+
+      .header p {
+        font-size: 1.1em;
+        opacity: 0.9;
+      }
+
+      .content {
+        display: flex;
+        flex-direction: column;
+        gap: 30px;
+        padding: 30px;
+      }
+
+      @media (max-width: 1200px) {
+        .content {
+          flex-direction: column;
+        }
+      }
+
+      .section {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .section-title {
+        font-size: 1.5em;
+        font-weight: 600;
+        margin-bottom: 20px;
+        color: #333;
+        border-bottom: 3px solid #1e3c72;
+        padding-bottom: 10px;
+      }
+
+      /* Input Section */
+      .input-section {
+        background: #f8f9fa;
+        padding: 25px;
+        border-radius: 8px;
+      }
+
+      .form-group {
+        margin-bottom: 20px;
+      }
+
+      label {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 8px;
+        color: #333;
+      }
+
+      input[type="text"],
+      input[type="number"],
+      select {
+        width: 100%;
+        padding: 10px 12px;
+        border: 2px solid #e0e0e0;
+        border-radius: 6px;
+        font-size: 1em;
+        transition: border-color 0.3s;
+      }
+
+      input[type="text"]:focus,
+      input[type="number"]:focus,
+      select:focus {
+        outline: none;
+        border-color: #1e3c72;
+        box-shadow: 0 0 0 3px rgba(30, 60, 114, 0.1);
+      }
+
+      .process-container {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        border: 2px solid #e0e0e0;
+      }
+
+      .process-title {
+        font-weight: 600;
+        margin-bottom: 15px;
+        color: #333;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .remove-btn {
+        background: #ff6b6b;
+        color: white;
+        border: none;
+        padding: 5px 10px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 0.9em;
+        transition: background 0.3s;
+      }
+
+      .remove-btn:hover {
+        background: #ff5252;
+      }
+
+      .input-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+
+      .input-row.full {
+        grid-template-columns: 1fr;
+      }
+
+      button {
+        padding: 12px 24px;
+        border: none;
+        border-radius: 6px;
+        font-size: 1em;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+      }
+
+      .btn-primary {
+        background: #1e3c72;
+        color: white;
+        width: 100%;
+        margin-top: 10px;
+      }
+
+      .btn-primary:hover {
+        background: #152a52;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(30, 60, 114, 0.3);
+      }
+
+      .btn-secondary {
+        background: #48bb78;
+        color: white;
+        width: 100%;
+        margin-top: 5px;
+      }
+
+      .btn-secondary:hover {
+        background: #38a169;
+      }
+
+      .btn-reset {
+        background: #ed8936;
+        color: white;
+        width: 100%;
+      }
+
+      .btn-reset:hover {
+        background: #dd6b20;
+      }
+
+      /* Output Section */
+      .output-section {
+        display: none;
+      }
+
+      .output-section.active {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .metrics-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 15px;
+        margin-bottom: 25px;
+      }
+
+      .metric-card {
+        background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+        color: white;
+        padding: 20px;
+        border-radius: 8px;
+        text-align: center;
+      }
+
+      .metric-label {
+        font-size: 0.9em;
+        opacity: 0.9;
+        margin-bottom: 8px;
+      }
+
+      .metric-value {
+        font-size: 1.8em;
+        font-weight: 700;
+      }
+
+      /* Table */
+      .table-wrapper {
+        overflow-x: auto;
+        margin-bottom: 25px;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        background: white;
+      }
+
+      th {
+        background: #1e3c72;
+        color: white;
+        padding: 12px;
+        text-align: left;
+        font-weight: 600;
+      }
+
+      td {
+        padding: 12px;
+        border-bottom: 1px solid #e0e0e0;
+      }
+
+      tr:hover {
+        background: #f5f5f5;
+      }
+
+      /* Canvas */
+      .chart-container {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        border: 2px solid #e0e0e0;
+      }
+
+      .chart-title {
+        font-weight: 600;
+        margin-bottom: 15px;
+        color: #333;
+      }
+
+      canvas {
+        border: 1px solid #e0e0e0;
+        border-radius: 4px;
+        display: block;
+        width: 100%;
+        max-width: 100%;
+      }
+
+      /* Controls */
+      .button-group {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+      }
+
+      .button-group button {
+        flex: 1;
+      }
+
+      .algorithm-group {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 15px;
+      }
+
+      .algorithm-group select {
+        grid-column: 1 / -1;
+      }
+
+      /* Responsive */
+      @media (max-width: 768px) {
+        .metrics-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .header h1 {
+          font-size: 1.8em;
+        }
+
+        .content {
+          padding: 15px;
+          gap: 15px;
+        }
+
+        .input-row {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .error-message {
+        background: #fed7d7;
+        color: #c53030;
+        padding: 12px;
+        border-radius: 6px;
+        margin-bottom: 15px;
+        display: none;
+      }
+
+      .error-message.active {
+        display: block;
+      }
+
+      .success-message {
+        background: #c6f6d5;
+        color: #22543d;
+        padding: 12px;
+        border-radius: 6px;
+        margin-bottom: 15px;
+        display: none;
+      }
+
+      .success-message.active {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>⚙️ CPU Scheduling Simulator</h1>
+        <p>Visualize and analyze different CPU scheduling algorithms</p>
+      </div>
+
+      <div class="content">
+        <!-- Input Section -->
+        <div class="section input-section">
+          <h2 class="section-title">Simulation Setup</h2>
+
+          <div class="error-message" id="errorMessage"></div>
+          <div class="success-message" id="successMessage"></div>
+
+          <div class="form-group">
+            <label for="algorithmSelect">Scheduling Algorithm</label>
+            <select id="algorithmSelect">
+              <option value="fcfs">First Come First Serve (FCFS)</option>
+              <option value="sjf">Shortest Job First (SJF)</option>
+              <option value="srtf">
+                Shortest Remaining Time First (SRTF)
+              </option>
+              <option value="priority">Priority Scheduling</option>
+              <option value="rr">Round Robin</option>
+            </select>
+          </div>
+
+          <div class="form-group" id="quantumGroup" style="display: none">
+            <label for="timeQuantum">Time Quantum</label>
+            <input
+              type="number"
+              id="timeQuantum"
+              min="1"
+              max="10"
+              value="2"
+            />
+          </div>
+
+          <div id="processesContainer"></div>
+
+          <button class="btn-secondary" id="addProcessBtn">
+            + Add Process
+          </button>
+
+          <div class="button-group">
+            <button class="btn-primary" id="runBtn">Run Simulation</button>
+            <button class="btn-reset" id="resetBtn">Reset</button>
+          </div>
+        </div>
+
+        <!-- Gantt Chart Section -->
+        <div class="chart-container" id="ganttSection" style="display: none">
+          <h2 class="section-title">Gantt Chart Visualization</h2>
+          <canvas id="ganttChart" width="1200" height="300"></canvas>
+        </div>
+
+        <!-- Output Section -->
+        <div class="section output-section" id="outputSection">
+          <h2 class="section-title">Performance Results</h2>
+
+          <div class="metrics-grid">
+            <div class="metric-card">
+              <div class="metric-label">Average Turnaround Time</div>
+              <div class="metric-value" id="avgTurnaroundTime">0</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">Average Waiting Time</div>
+              <div class="metric-value" id="avgWaitingTime">0</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">CPU Utilization</div>
+              <div class="metric-value" id="cpuUtilization">0%</div>
+            </div>
+          </div>
+
+          <div class="table-wrapper">
+            <table id="resultTable">
+              <thead>
+                <tr>
+                  <th>Process</th>
+                  <th>Arrival Time</th>
+                  <th>Burst Time</th>
+                  <th>Completion Time</th>
+                  <th>Turnaround Time</th>
+                  <th>Waiting Time</th>
+                </tr>
+              </thead>
+              <tbody id="tableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="../shared/schedulingAlgorithms.js"></script>
+    <script>
+      // Process management
+      const processesContainer = document.getElementById("processesContainer");
+      let processCount = 0;
+      const processes = new Map();
+
+      function addProcess() {
+        processCount++;
+        const processId = processCount;
+        const processDiv = document.createElement("div");
+        processDiv.className = "process-container";
+        processDiv.id = `process-${processId}`;
+
+        processDiv.innerHTML = `
+          <div class="process-title">
+            <span>Process P${processId}</span>
+            <button class="remove-btn" onclick="removeProcess(${processId})">Remove</button>
+          </div>
+          <div class="input-row">
+            <div class="form-group">
+              <label>Arrival Time</label>
+              <input type="number" min="0" class="arrival-time" value="${processId - 1}" />
+            </div>
+            <div class="form-group">
+              <label>Burst Time</label>
+              <input type="number" min="1" class="burst-time" value="3" />
+            </div>
+            <div class="form-group">
+              <label>Priority</label>
+              <input type="number" min="1" class="priority" value="1" />
+            </div>
+          </div>
+        `;
+
+        processesContainer.appendChild(processDiv);
+        processes.set(processId, processDiv);
+      }
+
+      function removeProcess(id) {
+        const processDiv = document.getElementById(`process-${id}`);
+        if (processDiv) {
+          processDiv.remove();
+          processes.delete(id);
+        }
+      }
+
+      // Algorithm selector
+      document
+        .getElementById("algorithmSelect")
+        .addEventListener("change", (e) => {
+          const quantumGroup = document.getElementById("quantumGroup");
+          quantumGroup.style.display =
+            e.target.value === "rr" ? "block" : "none";
+        });
+
+      // Add process button
+      document.getElementById("addProcessBtn").addEventListener("click", () => {
+        addProcess();
+      });
+
+      // Reset button
+      document.getElementById("resetBtn").addEventListener("click", () => {
+        processesContainer.innerHTML = "";
+        processes.clear();
+        processCount = 0;
+        document.getElementById("outputSection").classList.remove("active");
+        document.getElementById("ganttSection").style.display = "none";
+        document.getElementById("ganttChart").getContext("2d").clearRect(0, 0, 1200, 300);
+        clearMessages();
+        addProcess();
+        addProcess();
+        addProcess();
+      });
+
+      // Collect processes data
+      function collectProcesses() {
+        const collected = [];
+        let id = 1;
+
+        for (const processDiv of processes.values()) {
+          const arrivalTime = parseInt(
+            processDiv.querySelector(".arrival-time").value
+          );
+          const burstTime = parseInt(
+            processDiv.querySelector(".burst-time").value
+          );
+          const priority = parseInt(processDiv.querySelector(".priority").value);
+
+          if (isNaN(arrivalTime) || isNaN(burstTime)) {
+            throw new Error("All fields must be filled with valid numbers");
+          }
+
+          collected.push({
+            id: `P${id}`,
+            arrivalTime,
+            burstTime,
+            priority: isNaN(priority) ? 999 : priority,
+          });
+
+          id++;
+        }
+
+        return collected;
+      }
+
+      // Show/hide messages
+      function showError(message) {
+        const errorDiv = document.getElementById("errorMessage");
+        errorDiv.textContent = message;
+        errorDiv.classList.add("active");
+        setTimeout(() => errorDiv.classList.remove("active"), 5000);
+      }
+
+      function showSuccess(message) {
+        const successDiv = document.getElementById("successMessage");
+        successDiv.textContent = message;
+        successDiv.classList.add("active");
+        setTimeout(() => successDiv.classList.remove("active"), 3000);
+      }
+
+      function clearMessages() {
+        document.getElementById("errorMessage").classList.remove("active");
+        document.getElementById("successMessage").classList.remove("active");
+      }
+
+      // Run simulation
+      document.getElementById("runBtn").addEventListener("click", () => {
+        try {
+          clearMessages();
+
+          if (processes.size === 0) {
+            showError("Please add at least one process");
+            return;
+          }
+
+          const processData = collectProcesses();
+          const algorithm = document.getElementById("algorithmSelect").value;
+          let result;
+
+          switch (algorithm) {
+            case "fcfs":
+              result = fcfs(processData);
+              break;
+            case "sjf":
+              result = sjf(processData);
+              break;
+            case "srtf":
+              result = srtf(processData);
+              break;
+            case "priority":
+              result = priorityScheduling(processData);
+              break;
+            case "rr":
+              const timeQuantum = parseInt(
+                document.getElementById("timeQuantum").value
+              );
+              result = roundRobin(processData, timeQuantum);
+              break;
+            default:
+              throw new Error("Unknown algorithm");
+          }
+
+          displayResults(result);
+          drawGanttChart(result.schedule);
+          showSuccess(
+            `Simulation completed using ${algorithm.toUpperCase()}`
+          );
+        } catch (error) {
+          showError(error.message);
+        }
+      });
+
+      // Display results
+      function displayResults(result) {
+        const outputSection = document.getElementById("outputSection");
+        const ganttSection = document.getElementById("ganttSection");
+        
+        outputSection.classList.add("active");
+        ganttSection.style.display = "block";
+
+        // Metrics
+        document.getElementById("avgTurnaroundTime").textContent =
+          result.metrics.avgTurnaroundTime.toFixed(2);
+        document.getElementById("avgWaitingTime").textContent =
+          result.metrics.avgWaitingTime.toFixed(2);
+        document.getElementById("cpuUtilization").textContent =
+          result.metrics.cpuUtilization.toFixed(2) + "%";
+
+        // Table - sorted by completion time for clarity
+        const tableBody = document.getElementById("tableBody");
+        tableBody.innerHTML = "";
+
+        // Sort processes by their ID for consistent display
+        const sortedProcesses = [...result.processes].sort((a, b) => {
+          const aNum = parseInt(a.id.substring(1));
+          const bNum = parseInt(b.id.substring(1));
+          return aNum - bNum;
+        });
+
+        for (const process of sortedProcesses) {
+          const row = document.createElement("tr");
+          row.innerHTML = `
+            <td><strong>${process.id}</strong></td>
+            <td>${process.arrivalTime}</td>
+            <td>${process.burstTime}</td>
+            <td><strong>${process.completionTime}</strong></td>
+            <td><strong style="color: #1e3c72;">${process.turnaroundTime}</strong></td>
+            <td><strong style="color: #2a5298;">${process.waitingTime}</strong></td>
+          `;
+          tableBody.appendChild(row);
+        }
+
+        // Scroll to results
+        setTimeout(() => {
+          ganttSection.scrollIntoView({ behavior: 'smooth' });
+        }, 100);
+      }
+
+      // Gantt Chart Drawing
+      function drawGanttChart(schedule) {
+        const canvas = document.getElementById("ganttChart");
+        const ctx = canvas.getContext("2d");
+
+        // Clear canvas with light background
+        ctx.fillStyle = "#f5f7fa";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        if (!schedule || schedule.length === 0) {
+          ctx.fillStyle = "#999";
+          ctx.font = "14px sans-serif";
+          ctx.fillText("No schedule data", 10, 30);
+          return;
+        }
+
+        const padding = 80;
+        const chartWidth = canvas.width - padding * 2;
+        const barHeight = 50;
+        const barSpacing = 80;
+
+        // Find max time and validate schedule
+        const maxTime = Math.max(...schedule.map((s) => s.endTime));
+        
+        if (maxTime <= 0) {
+          ctx.fillStyle = "#999";
+          ctx.font = "14px sans-serif";
+          ctx.fillText("Invalid schedule data", 10, 30);
+          return;
+        }
+
+        // Draw title
+        ctx.fillStyle = "#1e3c72";
+        ctx.font = "bold 18px sans-serif";
+        ctx.fillText("CPU Scheduling Gantt Chart", padding, 30);
+
+        // Draw X-axis label
+        ctx.fillStyle = "#666";
+        ctx.font = "12px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("Time (Units)", canvas.width / 2, canvas.height - 15);
+
+        // Color map for processes
+        const colors = generateColors(Math.max(...schedule.map((s) => s.processId)));
+        const processToColor = {};
+        let colorIndex = 0;
+
+        for (const item of schedule) {
+          if (!processToColor[item.processId]) {
+            processToColor[item.processId] = colors[colorIndex++ % colors.length];
+          }
+        }
+
+        // Draw time scale and grid
+        const timeScale = chartWidth / maxTime;
+
+        // Draw time markings
+        ctx.strokeStyle = "#ddd";
+        ctx.lineWidth = 1;
+        ctx.fillStyle = "#888";
+        ctx.font = "11px sans-serif";
+        ctx.textAlign = "center";
+
+        for (let i = 0; i <= maxTime; i++) {
+          const x = padding + i * timeScale;
+          
+          // Grid lines
+          ctx.beginPath();
+          ctx.moveTo(x, padding - 10);
+          ctx.lineTo(x, padding + barHeight + 10);
+          ctx.stroke();
+
+          // Time labels
+          if (i % Math.max(1, Math.ceil(maxTime / 15)) === 0) {
+            ctx.fillText(i.toString(), x, padding - 20);
+          }
+        }
+
+        // Draw top border
+        ctx.strokeStyle = "#1e3c72";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(padding, padding - 10);
+        ctx.lineTo(canvas.width - padding, padding - 10);
+        ctx.stroke();
+
+        // Draw schedule bars with enhanced styling
+        for (const item of schedule) {
+          const startX = padding + item.startTime * timeScale;
+          const width = item.burstTime * timeScale;
+          const color = processToColor[item.processId];
+
+          // Validate dimensions
+          if (width <= 0 || startX < padding || startX > canvas.width) continue;
+
+          // Outer shadow
+          ctx.fillStyle = "rgba(0, 0, 0, 0.1)";
+          ctx.fillRect(startX + 3, padding + 3, width, barHeight);
+
+          // Main bar with rounded corners effect
+          ctx.fillStyle = color;
+          ctx.fillRect(startX + 1, padding + 1, width - 2, barHeight - 2);
+
+          // Highlight on top
+          const highlightGradient = ctx.createLinearGradient(startX, padding, startX, padding + 15);
+          highlightGradient.addColorStop(0, "rgba(255, 255, 255, 0.4)");
+          highlightGradient.addColorStop(1, "rgba(255, 255, 255, 0)");
+          ctx.fillStyle = highlightGradient;
+          ctx.fillRect(startX + 1, padding + 1, width - 2, 15);
+
+          // Border
+          ctx.strokeStyle = "rgba(0, 0, 0, 0.2)";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(startX + 1, padding + 1, width - 2, barHeight - 2);
+
+          // Process ID text
+          ctx.fillStyle = "#fff";
+          ctx.font = "bold 14px sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(
+            item.processId,
+            startX + width / 2,
+            padding + barHeight / 2
+          );
+
+          // Time range label - clearly show start and end times
+          ctx.fillStyle = "#222";
+          ctx.font = "10px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(
+            `${item.startTime}-${item.endTime}`,
+            startX + width / 2,
+            padding + barHeight + 20
+          );
+        }
+
+        // Draw bottom border
+        ctx.strokeStyle = "#1e3c72";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(padding, padding + barHeight + 10);
+        ctx.lineTo(canvas.width - padding, padding + barHeight + 10);
+        ctx.stroke();
+
+        // Draw left axis
+        ctx.strokeStyle = "#1e3c72";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(padding - 10, padding - 10);
+        ctx.lineTo(padding - 10, padding + barHeight + 10);
+        ctx.stroke();
+      }
+
+      // Generate distinct colors
+      function generateColors(count) {
+        const colors = [
+          "#FF6B6B",
+          "#4ECDC4",
+          "#45B7D1",
+          "#FFA07A",
+          "#98D8C8",
+          "#F7DC6F",
+          "#BB8FCE",
+          "#85C1E2",
+          "#F8B195",
+          "#C7CEEA",
+          "#FF8C42",
+          "#2ECC71",
+          "#E74C3C",
+          "#3498DB",
+          "#9B59B6",
+          "#1ABC9C",
+          "#F39C12",
+          "#E67E22",
+          "#C0392B",
+          "#16A085",
+          "#D35400",
+          "#BDC3C7",
+          "#34495E",
+          "#27AE60",
+          "#2980B9",
+          "#8E44AD",
+          "#C0392B",
+          "#D35400",
+          "#16A085",
+          "#229954",
+        ];
+
+        const result = [];
+        for (let i = 0; i < count; i++) {
+          result.push(colors[i % colors.length]);
+        }
+        return result;
+      }
+
+      // Initialize
+      window.addEventListener("DOMContentLoaded", () => {
+        addProcess();
+        addProcess();
+        addProcess();
+      });
+    </script>
+  </body>
+</html>
